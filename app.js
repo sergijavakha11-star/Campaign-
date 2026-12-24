@@ -15,6 +15,13 @@
   const CASES = {
     new:    () => ({ active: false, tickets: 0, days: 33, today: "18 იანვარი", history: [] }),
     active: () => ({ active: true, tickets: 42, days: 12, today: "7 თებერვალი", history: [...HISTORY] }),
+    many:   () => ({ active: true, tickets: 92, days: 12, today: "7 თებერვალი", history: [
+      apple(20, 20, "7 თებერვალი"),
+      { name: "Tesla", logo: "tsla", date: "5 თებერვალი", n: 15, sum: 15 },
+      { name: "Amazon", logo: "amzn", date: "2 თებერვალი", n: 20, sum: 20.5 },
+      { name: "Microsoft", logo: "msft", date: "30 იანვარი", n: 15, sum: 15 },
+      { name: "Alphabet", logo: "goog", date: "26 იანვარი", n: 12, sum: 12.8 },
+      { name: "Nvidia", logo: "nvda", date: "21 იანვარი", n: 10, sum: 10 }] }),
     max:    () => ({ active: true, tickets: 100, days: 12, today: "7 თებერვალი", history: [apple(58, 350, "7 თებერვალი"), ...HISTORY] }),
     won:    () => ({ ...CASES.max(), draw: "win" }),
     lost:   () => ({ ...CASES.active(), draw: "winners" })
@@ -47,11 +54,24 @@
     const full = n >= MAX;
     $$("[data-left]").forEach(e => e.textContent = full ? "მაქსიმუმი დაგროვილია" : n ? `კიდევ ${MAX - n} ბილეთი` : "1 $ = 1 ბილეთი");
     $$("[data-days]").forEach(e => e.textContent = full ? "22 თებერვალს" : `დარჩა ${st.days} დღე`);
+    $$("[data-goal]").forEach(e => e.textContent = full ? "მაქსიმუმი დაგროვილია" : `დააგროვე ${n ? "კიდევ " : ""}${MAX - n} ბილეთი`);
     $$("[data-lead]").forEach(e => e.textContent = full ? "დაელოდე გათამაშებას და მოიგე" : "იყიდე აქციები და მოიგე");
   }
+  // Dates as a delivery-style tracker: the ticket marks today, the prize waits at the end
+  function dates() {
+    const now = st.today, first = now === "18 იანვარი";
+    const step = (state, title, helper, extra = "") => `<li class="bog-tracker__step" data-state="${state}"${state === "current" ? ' aria-current="step"' : ""}><span class="bog-tracker__indicator">${state === "current" ? '<img class="dates__ticket" src="assets/ticket.png" alt="">' : ""}</span><div class="bog-tracker__content"><p class="bog-tracker__title">${title}</p><p class="bog-tracker__helper">${helper}</p>${extra}</div></li>`;
+    const goal = '<p class="bog-tracker__desc" data-goal></p>';
+    $("#dates").innerHTML = (first
+      ? step("current", "დაგროვება დაიწყო", "დღეს, 18 იანვარი", goal)
+      : step("completed", "დაგროვება დაიწყო", "18 იანვარი") + step("current", `დღეს, ${now}`, `დარჩა ${st.days} დღე`, goal))
+      + step("pending", "დაგროვების ბოლო დღე", "19 თებერვალი, 23:59-მდე")
+      + step("pending", "გამარჯვებულების გამოვლენა", "22 თებერვალი").replace("</li>", '<img class="dates__prize" src="assets/gift.png" alt=""></li>');
+  }
   function render() {
+    dates();
     paint(st.tickets);
-    $("#lost-text").hidden = st.draw === "win"; $("#banner").hidden = st.active; $("#card").hidden = !st.active;
+    $("#lost-text").textContent = st.draw === "win" ? "სამივე გამარჯვებული თანაბარ პრიზს მიიღებს" : "ამჯერად ვერ მოიგე. მადლობა მონაწილეობისთვის, შენი აქციები პორტფელში რჩება."; $("#banner").hidden = st.active; $("#card").hidden = !st.active;
     $("#camp-cta").textContent = st.tickets >= MAX ? "ნახე ბილეთები" : "იყიდე აქცია";
     $("#count-pill").style.pointerEvents = st.history.length ? "" : "none";
     $("#tickets-foot").hidden = st.tickets >= MAX;
@@ -83,11 +103,35 @@
     if (id === "buy") resetBuy();
     return s;
   }
+  // Confetti on the winner screen: a steady fall, plus one burst when the screen opens
+  const CONFETTI = ["#ff5c0a", "#ffcb52", "#ff9a5c", "#8fd6a3", "#ffe1b0"];
+  const piece = i => ({ w: [8, 5, 8, 7][i % 4], h: [8, 14, 10, 7][i % 4], r: i % 4 === 3 ? "50%" : "1.5px", c: CONFETTI[i % 5] });
+  $(".confetti").innerHTML = Array.from({ length: 40 }, (_, i) => {
+    const p = piece(i), t = 8 + Math.random() * 5;
+    return `<i style="--x:${(i * 61.8 % 100).toFixed(1)}%;--dx:${Math.round(Math.random() * 60 - 30)}px;--t:${t.toFixed(1)}s;--d:-${(Math.random() * t).toFixed(1)}s;--s:${(3 + Math.random() * 4).toFixed(1)}s;--a:${Math.round(Math.random() * 360)}deg;--w:${p.w}px;--h:${p.h}px;--r:${p.r};--c:${p.c}"></i>`;
+  }).join("");
+  function confettiBurst(box) {
+    if (still.matches || !box.animate) return;
+    box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 500, fill: "backwards" });
+    $$(".burst").forEach(b => b.remove());
+    const layer = document.createElement("div");
+    layer.className = "burst"; layer.setAttribute("aria-hidden", "true"); box.after(layer);
+    for (let i = 0; i < 36; i++) {
+      const p = piece(i), b = document.createElement("b"), a = i / 36 * Math.PI * 2, d = 130 + Math.random() * 130;
+      b.style.cssText = `width:${p.w}px;height:${p.h}px;border-radius:${p.r};background:${p.c}`; layer.append(b);
+      const x = Math.cos(a) * d, y = Math.sin(a) * d - 60, r = Math.random() * 720 - 360;
+      b.animate([{ transform: "translate(0,0) scale(.4)", opacity: 1, easing: "cubic-bezier(.1,.7,.3,1)" }, { transform: `translate(${x}px,${y}px) rotate(${r}deg)`, opacity: 1, offset: .45, easing: "ease-in" }, { transform: `translate(${x * 1.1}px,${y + 180}px) rotate(${r * 2}deg)`, opacity: 0 }], { duration: 2000 + Math.random() * 600, delay: 420, fill: "both" });
+    }
+    setTimeout(() => layer.remove(), 3200);
+  }
+
   function entrance(id) {
     const s = $("#" + id);
     if (id === "intro") { popIn($(".slide__art img", s)); enter($$(".slide:first-child .slide__text > *", s), 24, 220); }
+    if (id === "campaign") $$(".prize", s).forEach((p, i) => anim(p, [{ opacity: 0, translate: "0 20px" }, { opacity: 1, translate: "0 0" }], 420, OUT, 320 + i * 80));
+    if (id === "winners") { popIn($(".trophy", s)); enter($$(".hero > *:not(img), .winners-card", s)); }
     if (id === "campaign" || id === "tickets") { popIn($(".hero__img", s)); enter($$(".hero > *:not(img), .bog-section", s)); }
-    if (id === "win") { popIn($(".win__main img", s), 200); enter($$(".win__main h2, .win__main p, .win__foot .bog-btn", s), 24, 350); }
+    if (id === "win") { confettiBurst($(".confetti", s)); popIn($(".win__title", s), 200); popIn($(".win__card", s), 380); enter($$(".win__main p, .win__foot .bog-btn", s), 24, 560); }
     if (id === "success" && window.BOG) BOG.resultIn($(".bog-result-page", s));
   }
   // The full page modal slides up over the dashboard, which steps back behind it
@@ -122,6 +166,15 @@
     await anim(s, [{ translate: "100% 0" }, { translate: "0 0" }], 360);
     old.hidden = true; s.style.zIndex = old.style.zIndex = "";
     if (id === "buy") $("#amount").focus({ preventScroll: true });
+  });
+
+  // One step back: the mirror image of push
+  const goBack = guard(async () => {
+    const s = $("#" + stack.at(-1)), under = $("#" + stack.at(-2));
+    under.hidden = false; under.style.zIndex = 1; s.style.zIndex = 2;
+    anim(under, [{ translate: "-28% 0" }, { translate: "0 0" }], 320);
+    await anim(s, [{ translate: "0 0" }, { translate: "100% 0" }], 320);
+    s.hidden = true; stack.pop(); s.style.zIndex = under.style.zIndex = "";
   });
 
   /* Swipe from the left edge goes one step back (iOS); X closes the whole flow */
@@ -260,16 +313,17 @@
 
   /* ---- Clicks ------------------------------------------------------------ */
   document.addEventListener("click", e => {
-    const t = e.target.closest("[data-close], [data-go], [data-toast], [data-case], #banner, #card");
+    const t = e.target.closest("[data-close], [data-back], [data-go], [data-toast], [data-case], #banner, #card");
     if (!t) return;
     if (t.id === "banner" || t.id === "card") { e.preventDefault(); return openModal(st.draw || (st.active ? "campaign" : "intro")); }
     if (t.matches("[data-close]")) { if (!busy) { if (stack.at(-1) === "success") settle(); else order = null; closeModal(); } return; }
+    if (t.matches("[data-back]")) return stack.length > 1 ? goBack() : closeModal();
     if (t.dataset.go) return push(t.dataset.go);
     if (t.dataset.case) return setCase(t.dataset.case, true);
     if (window.BOG) BOG.toast({ status: "neutral", text: "ეს ნაბიჯი პროტოტიპში არ შედის", host: $("#phone") });
   });
   $("#camp-cta").addEventListener("click", () => push(st.tickets >= MAX ? "tickets" : "buy"));
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && stack.length && $("#from-page").hidden) $(`#${stack.at(-1)} [data-close]`).click(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && stack.length && $("#from-page").hidden) $(`#${stack.at(-1)} :is([data-close], [data-back])`).click(); });
 
   function setCase(name, byUser) {
     if (busy) return;
