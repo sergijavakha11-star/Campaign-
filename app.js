@@ -313,13 +313,18 @@
 
   /* ---- Clicks ------------------------------------------------------------ */
   document.addEventListener("click", e => {
-    const t = e.target.closest("[data-close], [data-back], [data-go], [data-toast], [data-case], #banner, #card");
+    const t = e.target.closest("[data-close], [data-back], [data-go], [data-toast], [data-case], [data-demo], #banner, #card");
     if (!t) return;
     if (t.id === "banner" || t.id === "card") { e.preventDefault(); return openModal(st.draw || (st.active ? "campaign" : "intro")); }
     if (t.matches("[data-close]")) { if (!busy) { if (stack.at(-1) === "success") settle(); else order = null; closeModal(); } return; }
     if (t.matches("[data-back]")) return stack.length > 1 ? goBack() : closeModal();
     if (t.dataset.go) return push(t.dataset.go);
     if (t.dataset.case) return setCase(t.dataset.case, true);
+    if (t.dataset.demo) {
+      setTimeout(() => $$(".bog-tabbar__item").forEach(b => b.dataset.page === "my-space" ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")), 500);
+      return setCase(t.dataset.demo);
+    }
+    // phones have no case list: the ₾ tab opens the winner screen; a reload goes back
     if (window.BOG) BOG.toast({ status: "neutral", text: "ეს ნაბიჯი პროტოტიპში არ შედის", host: $("#phone") });
   });
   $("#camp-cta").addEventListener("click", () => push(st.tickets >= MAX ? "tickets" : "buy"));
