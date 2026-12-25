@@ -8,21 +8,21 @@
 
   /* ---- Cases ------------------------------------------------------------- */
   const HISTORY = [
-    { name: "Microsoft", logo: "msft", date: "2 თებერვალი", n: 35, sum: 35 },
-    { name: "Nvidia", logo: "nvda", date: "21 იანვარი", n: 7, sum: 7.4 }
+    { name: "Microsoft", logo: "msft", date: "19 თებერვალი", n: 35, sum: 35 },
+    { name: "Nvidia", logo: "nvda", date: "18 თებერვალი", n: 7, sum: 7.4 }
   ];
   const apple = (n, sum, date) => ({ name: "Apple", logo: "aapl", date, n, sum });
   const CASES = {
-    new:    () => ({ active: false, tickets: 0, days: 33, today: "18 იანვარი", history: [] }),
-    active: () => ({ active: true, tickets: 42, days: 12, today: "7 თებერვალი", history: [...HISTORY] }),
-    many:   () => ({ active: true, tickets: 92, days: 12, today: "7 თებერვალი", history: [
-      apple(20, 20, "7 თებერვალი"),
-      { name: "Tesla", logo: "tsla", date: "5 თებერვალი", n: 15, sum: 15 },
-      { name: "Amazon", logo: "amzn", date: "2 თებერვალი", n: 20, sum: 20.5 },
-      { name: "Microsoft", logo: "msft", date: "30 იანვარი", n: 15, sum: 15 },
-      { name: "Alphabet", logo: "goog", date: "26 იანვარი", n: 12, sum: 12.8 },
-      { name: "Nvidia", logo: "nvda", date: "21 იანვარი", n: 10, sum: 10 }] }),
-    max:    () => ({ active: true, tickets: 100, days: 12, today: "7 თებერვალი", history: [apple(58, 350, "7 თებერვალი"), ...HISTORY] }),
+    new:    () => ({ active: false, tickets: 0, days: 2, today: "18 თებერვალი", history: [] }),
+    active: () => ({ active: true, tickets: 42, days: 1, today: "19 თებერვალი", history: [...HISTORY] }),
+    many:   () => ({ active: true, tickets: 92, days: 1, today: "19 თებერვალი", history: [
+      apple(20, 20, "19 თებერვალი"),
+      { name: "Tesla", logo: "tsla", date: "19 თებერვალი", n: 15, sum: 15 },
+      { name: "Amazon", logo: "amzn", date: "19 თებერვალი", n: 20, sum: 20.5 },
+      { name: "Microsoft", logo: "msft", date: "18 თებერვალი", n: 15, sum: 15 },
+      { name: "Alphabet", logo: "goog", date: "18 თებერვალი", n: 12, sum: 12.8 },
+      { name: "Nvidia", logo: "nvda", date: "18 თებერვალი", n: 10, sum: 10 }] }),
+    max:    () => ({ active: true, tickets: 100, days: 1, today: "19 თებერვალი", history: [apple(58, 350, "19 თებერვალი"), ...HISTORY] }),
     won:    () => ({ ...CASES.max(), draw: "win" }),
     lost:   () => ({ ...CASES.active(), draw: "winners" })
   };
@@ -57,15 +57,12 @@
     $$("[data-goal]").forEach(e => e.textContent = full ? "მაქსიმუმი დაგროვილია" : `დააგროვე ${n ? "კიდევ " : ""}${MAX - n} ბილეთი`);
     $$("[data-lead]").forEach(e => e.textContent = full ? "დაელოდე გათამაშებას და მოიგე" : "იყიდე აქციები და მოიგე");
   }
-  // Dates as a delivery-style tracker: the ticket marks today, the prize waits at the end
+  // Dates as a delivery-style tracker: the ticket marks the stage in progress, the prize waits at the end
   function dates() {
-    const now = st.today, first = now === "18 იანვარი";
     const step = (state, title, helper, extra = "") => `<li class="bog-tracker__step" data-state="${state}"${state === "current" ? ' aria-current="step"' : ""}><span class="bog-tracker__indicator">${state === "current" ? '<img class="dates__ticket" src="assets/ticket.png" alt="">' : ""}</span><div class="bog-tracker__content"><p class="bog-tracker__title">${title}</p><p class="bog-tracker__helper">${helper}</p>${extra}</div></li>`;
     const goal = '<p class="bog-tracker__desc" data-goal></p>';
-    $("#dates").innerHTML = (first
-      ? step("current", "დაგროვება დაიწყო", "დღეს, 18 იანვარი", goal)
-      : step("completed", "დაგროვება დაიწყო", "18 იანვარი") + step("current", `დღეს, ${now}`, `დარჩა ${st.days} დღე`, goal))
-      + step("pending", "დაგროვების ბოლო დღე", "19 თებერვალი, 23:59-მდე")
+    $("#dates").innerHTML = step("completed", "დაგროვება დაიწყო", "18 თებერვალი")
+      + step("current", "დაგროვების ბოლო დღე", "19 თებერვალი, 23:59-მდე", goal)
       + step("pending", "გამარჯვებულების გამოვლენა", "22 თებერვალი").replace("</li>", '<img class="dates__prize" src="assets/gift.png" alt=""></li>');
   }
   function render() {
@@ -131,7 +128,7 @@
     if (id === "campaign") $$(".prize", s).forEach((p, i) => anim(p, [{ opacity: 0, translate: "0 20px" }, { opacity: 1, translate: "0 0" }], 420, OUT, 320 + i * 80));
     if (id === "winners") { popIn($(".trophy", s)); enter($$(".hero > *:not(img), .winners-card", s)); }
     if (id === "campaign" || id === "tickets") { popIn($(".hero__img", s)); enter($$(".hero > *:not(img), .bog-section", s)); }
-    if (id === "win") { confettiBurst($(".confetti", s)); popIn($(".win__title", s), 200); popIn($(".win__card", s), 380); enter($$(".win__main p, .win__foot .bog-btn", s), 24, 560); }
+    if (id === "win") { confettiBurst($(".confetti", s)); popIn($(".win__card", s), 380); enter($$(".win__main p, .win__foot .bog-btn", s), 24, 560); }
     if (id === "success" && window.BOG) BOG.resultIn($(".bog-result-page", s));
   }
   // The full page modal slides up over the dashboard, which steps back behind it
